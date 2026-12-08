@@ -1,0 +1,14 @@
+{
+  "name": "RAB Cepat",
+  "short_name": "RAB Cepat",
+  "description": "Aplikasi RAB offline: harga satuan, volume, overhead, dan PPN dihitung di perangkat Anda.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f1ea",
+  "theme_color": "#b5561f",
+  "lang": "id",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
