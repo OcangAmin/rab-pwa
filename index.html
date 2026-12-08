@@ -319,11 +319,22 @@ tr.rincian td { background: #faf7f0; padding: 10px 12px 14px; }
   }
   const jumlahItem = (it) => num(it.volume) * hargaEfektif(it);
 
-  // Volume dari isian: hasil kali kolom yang diisi, dikurangi bukaan
+  // Kolom isian tiap jenis hitung. Rumus besi dari Lampiran II (berat nominal = 0,785 × 0,7854 × d² / 100 kg/m)
+  const JENIS_HITUNG = {
+    ruang: { nama: 'Ruang / gedung / pelat: P × L × T − bukaan', kolom: [['n', 'Jumlah unit'], ['p', 'Panjang (m)'], ['l', 'Lebar (m)'], ['t', 'Tinggi / tebal (m)'], ['k', 'Dikurangi (bukaan)']] },
+    galian: { nama: 'Galian / timbunan trapesium (SDA): P × ½(alas + atas) × T', kolom: [['p', 'Panjang (m)'], ['a', 'Lebar alas (m)'], ['l', 'Lebar atas (m)'], ['t', 'Tinggi (m)'], ['k', 'Dikurangi (m³)']] },
+    besi: { nama: 'Besi tulangan: kg = batang × panjang × 0,61654 × d² / 100', kolom: [['n', 'Jumlah batang'], ['p', 'Panjang per batang (m)'], ['l', 'Diameter (mm)']] }
+  };
+
+  // Volume dari isian sesuai jenis hitung (kolom kosong dilewati pada jenis ruang)
   function hitungVolume(h) {
-    const ada = ['n', 'p', 'l', 't'].map((k) => h[k]).filter((v) => v !== undefined && v !== null && v !== '');
-    const x = ada.length ? ada.reduce((a, v) => a * num(v), 1) : 0;
-    return Math.max(0, Math.round((x - num(h.k)) * 10000) / 10000);
+    const v = (k) => num(h[k]);
+    const bulat = (x) => Math.max(0, Math.round(x * 10000) / 10000);
+    if (h.jenis === 'galian') return bulat(((v('a') + v('l')) / 2) * v('p') * v('t') - v('k'));
+    if (h.jenis === 'besi') return bulat(v('n') * v('p') * 0.61654 * v('l') * v('l') / 100);
+    const ada = ['n', 'p', 'l', 't'].map((k) => h[k]).filter((x) => x !== undefined && x !== null && x !== '');
+    const x = ada.length ? ada.reduce((a, b) => a * num(b), 1) : 0;
+    return bulat(x - v('k'));
   }
 
   // ---------- Perhitungan ----------
@@ -467,29 +478,44 @@ tr.rincian td { background: #faf7f0; padding: 10px 12px 14px; }
     td.colSpan = 7;
     const h = document.createElement('h3');
     h.textContent = 'Hitung volume';
-    const h0 = Object.assign({ n: '', p: '', l: '', t: '', k: '' }, it.hitung || {});
+    const h0 = Object.assign({ jenis: 'ruang', n: '', p: '', l: '', t: '', a: '', k: '' }, it.hitung || {});
     const hasil = paragraf('', 'cat');
-    const tampil = () => { hasil.textContent = `Hasil: ${angka(hitungVolume(h0))} ${it.satuan || 'satuan'} · kolom kosong dilewati`; };
+    const satuanHasil = () => (h0.jenis === 'besi' ? 'kg' : (it.satuan || 'satuan'));
+    const tampil = () => { hasil.textContent = `Hasil: ${angka(hitungVolume(h0))} ${satuanHasil()} · kolom kosong dilewati`; };
     const grid = document.createElement('div');
     grid.className = 'grid-hitung';
-    [['n', 'Jumlah unit'], ['p', 'Panjang (m)'], ['l', 'Lebar (m)'], ['t', 'Tinggi / tebal (m)'], ['k', 'Dikurangi (bukaan)']].forEach(([kunci, nama]) => {
-      const lb = document.createElement('label');
-      lb.textContent = nama;
-      lb.append(buatInput('number', h0[kunci], nama, (v) => {
-        h0[kunci] = v;
-        it.hitung = { ...h0 };
-        const x = hitungVolume(h0);
-        it.volume = x;
-        inVol.value = x;
-        tdJml.textContent = rupiah.format(jumlahItem(it));
-        tampil();
-        perbarui();
-        catatSimpan();
-      }));
-      grid.append(lb);
+    const simpanHitung = () => {
+      it.hitung = { ...h0 };
+      const x = hitungVolume(h0);
+      it.volume = x;
+      inVol.value = x;
+      tdJml.textContent = rupiah.format(jumlahItem(it));
+      tampil();
+      perbarui();
+      catatSimpan();
+    };
+    const gambarKolom = () => {
+      grid.textContent = '';
+      JENIS_HITUNG[h0.jenis].kolom.forEach(([kunci, nama]) => {
+        const lb = document.createElement('label');
+        lb.textContent = nama;
+        lb.append(buatInput('number', h0[kunci], nama, (v) => { h0[kunci] = v; simpanHitung(); }));
+        grid.append(lb);
+      });
+    };
+    const pilihJenis = document.createElement('select');
+    pilihJenis.setAttribute('aria-label', 'Jenis hitung volume');
+    Object.entries(JENIS_HITUNG).forEach(([kode, j]) => {
+      const opt = document.createElement('option');
+      opt.value = kode;
+      opt.textContent = j.nama;
+      pilihJenis.append(opt);
     });
+    pilihJenis.value = h0.jenis;
+    pilihJenis.addEventListener('change', () => { h0.jenis = pilihJenis.value; gambarKolom(); simpanHitung(); });
+    gambarKolom();
     tampil();
-    td.append(h, grid, hasil);
+    td.append(h, pilihJenis, grid, hasil);
     tr.append(td);
     return tr;
   }

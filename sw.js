@@ -1,5 +1,5 @@
 // Service worker: menyimpan kerangka aplikasi supaya bisa dibuka tanpa internet.
-const CACHE = 'rab-cepat-v4';
+const CACHE = 'rab-cepat-v5';
 const BERKAS = ['./', './index.html', './style.css', './app.js', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (e) => {
