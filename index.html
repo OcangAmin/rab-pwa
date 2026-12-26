@@ -526,6 +526,10 @@ tr.rincian td { background: #faf7f0; padding: 10px 12px 14px; }
   // kunci harga komponen: tenaga per kode (L.01), bahan dan alat per uraian+satuan
   const kunciKomp = (c) => (c.j === 'T' ? `T|${c.k || c.u}` : `${c.j}|${c.u}|${c.s}`);
   const hargaKomp = (key) => num(proyek.harga[key]);
+  // Upah diisi per hari (OH); koefisien resmi per jam (OJ) dibagi 7 jam kerja efektif per hari (SE DJBK 47/2026)
+  const JAM_EFEKTIF = 7;
+  const perJam = (c) => c.j === 'T' && !!c.k && c.s === 'OJ';
+  const hargaSatuanKomp = (c) => hargaKomp(kunciKomp(c)) / (perJam(c) ? JAM_EFEKTIF : 1);
 
   // Analisa per 1 satuan pekerjaan: Σ (koefisien ÷ basis) × harga komponen
   function analisa(kode) {
@@ -534,7 +538,7 @@ tr.rincian td { background: #faf7f0; padding: 10px 12px 14px; }
     const basis = num(b.v) || 1;
     const hasil = { T: 0, B: 0, A: 0, total: 0 };
     b.c.forEach((c) => {
-      const v = (num(c.q) / basis) * hargaKomp(kunciKomp(c));
+      const v = (num(c.q) / basis) * hargaSatuanKomp(c);
       hasil[c.j] = (hasil[c.j] || 0) + v;
       hasil.total += v;
     });
@@ -619,8 +623,8 @@ tr.rincian td { background: #faf7f0; padding: 10px 12px 14px; }
       const vol = num(it.volume);
       b.c.forEach((c) => {
         const key = kunciKomp(c);
-        const cur = map.get(key) || { key, j: c.j, u: c.k ? `${c.k} ${c.u}` : c.u, s: c.s, vol: 0 };
-        cur.vol += (vol * num(c.q)) / basis;
+        const cur = map.get(key) || { key, j: c.j, u: c.k ? `${c.k} ${c.u}` : c.u, s: perJam(c) ? 'OH' : c.s, vol: 0 };
+        cur.vol += (vol * num(c.q)) / basis / (perJam(c) ? JAM_EFEKTIF : 1);
         map.set(key, cur);
       });
     });
@@ -687,9 +691,10 @@ tr.rincian td { background: #faf7f0; padding: 10px 12px 14px; }
     if (b.manual) td.append(paragraf('AHS manual buatan sendiri, bukan dari Lampiran VI.'));
     const kurang = b.c.filter((c) => !(hargaKomp(kunciKomp(c)) > 0)).length;
     if (kurang) td.append(paragraf(`${kurang} dari ${b.c.length} komponen belum punya harga; analisa belum lengkap.`, 'pr'));
+    if (b.c.some(perJam)) td.append(paragraf(`Tenaga per jam (OJ): harga satuan = upah harian ÷ ${JAM_EFEKTIF} jam kerja efektif.`));
     const basis = num(b.v) || 1;
     const baris = b.c.map((c) => {
-      const harga = hargaKomp(kunciKomp(c));
+      const harga = hargaSatuanKomp(c);
       const nama = (c.k ? c.k + ' ' : '') + c.u + (c.p ? ' ⚠ perlu dicek' : '');
       return [JENIS[c.j] || c.j, nama, c.s || '—', angka(c.q), rupiah.format(harga), rupiah.format((num(c.q) / basis) * harga)];
     });

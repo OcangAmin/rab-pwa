@@ -1,5 +1,5 @@
 // Service worker: menyimpan kerangka aplikasi supaya bisa dibuka tanpa internet.
-const CACHE = 'rab-cepat-v15';
+const CACHE = 'rab-cepat-v16';
 const BERKAS = ['./', './index.html', './style.css', './app.js', './manifest.json', './icon.svg'];
 
 // 'reload': ambil dari server, bukan simpanan HTTP browser yang bisa masih versi lama
