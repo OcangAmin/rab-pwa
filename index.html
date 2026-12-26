@@ -49,7 +49,7 @@ input:focus-visible, button:focus-visible, .btn:focus-visible, .btn:has(:focus-v
 .row { display: flex; gap: 10px; align-items: center; }
 .row.wrap { flex-wrap: wrap; }
 .between { justify-content: space-between; flex-wrap: wrap; }
-.tabel-wrap { overflow-x: auto; }
+.tabel-wrap { overflow-x: auto; position: relative; } /* relative: label .sr tidak melebarkan halaman */
 table { width: 100%; border-collapse: collapse; min-width: 680px; }
 th, td { padding: 6px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
 th { font-size: 13px; color: var(--muted); font-weight: 600; }
