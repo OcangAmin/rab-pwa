@@ -269,7 +269,7 @@ tr.rincian td { background: #faf7f0; padding: 10px 12px 14px; }
       <button id="cetak-pdf" type="button" class="btn ghost">Cetak / simpan PDF</button>
       <button id="hapus-semua" type="button" class="btn danger">Kosongkan proyek</button>
     </div>
-    <p class="catatan">Impor JSON menggantikan data yang sekarang di perangkat ini. PDF dibuat dari dialog cetak: pilih “Simpan sebagai PDF”.</p>
+    <p class="catatan">Impor JSON menggantikan proyek yang sekarang di perangkat ini. AHS manual yang sudah ada tidak ditimpa; bila kodenya bentrok, AHS dari cadangan mendapat kode baru. PDF dibuat dari dialog cetak: pilih “Simpan sebagai PDF”.</p>
   </section>
 </main>
 
@@ -1101,19 +1101,29 @@ tr.rincian td { background: #faf7f0; padding: 10px 12px 14px; }
       const data = JSON.parse(await file.text());
       if (!data || !Array.isArray(data.items)) throw new Error('format tidak dikenali');
       const { ahspCustom: acImpor, ...isi } = data;
-      proyek = { ...kosongProyek(), ...isi, items: isi.items.map(bersihItem), harga: isi.harga || {} };
+      const ganti = new Map(); // kode di cadangan -> kode di perangkat ini
       if (Array.isArray(acImpor)) {
-        // gabung: AHS manual dari cadangan menimpa kode yang sama, lainnya tetap
-        const peta = new Map(ahspCustom.map((b) => [b.k, b]));
-        acImpor.forEach((b) => peta.set(b.k, { ...b, manual: true }));
-        ahspCustom = [...peta.values()];
+        // AHS di perangkat tidak ditimpa: isi yang sama dipakai bersama, kode bentrok mendapat kode baru
+        const gabung = [...ahspCustom];
+        acImpor.forEach((b) => {
+          const sama = ahspCustom.filter((x) => isiAhsp(x) === isiAhsp(b));
+          if (sama.length) { ganti.set(b.k, (sama.find((x) => x.k === b.k) || sama[0]).k); return; }
+          const k = gabung.some((x) => x.k === b.k) ? kodeBaruAhsp([...gabung, ...acImpor]) : b.k;
+          ganti.set(b.k, k);
+          gabung.push({ ...b, k, manual: true });
+        });
+        ahspCustom = gabung;
         ahspCustom.forEach(daftarkanAhsp);
         segarkanIndeks();
         await simpanAhspDb();
-        renderDaftarAhspManual();
       }
+      const items = isi.items.map(bersihItem);
+      items.forEach((it) => { if (ganti.has(it.ahsp)) it.ahsp = ganti.get(it.ahsp); });
+      proyek = { ...kosongProyek(), ...isi, items, harga: isi.harga || {} };
+      renderDaftarAhspManual();
+      const pindah = [...ganti].filter(([a, k]) => a !== k).map(([a, k]) => `${a} menjadi ${k}`).join(', ');
       tampilkanSemua();
-      catatSimpan('Cadangan diimpor');
+      catatSimpan(pindah ? `Cadangan diimpor, kode AHS ${pindah}` : 'Cadangan diimpor');
     } catch (err) {
       el.status.textContent = 'Impor gagal: ' + err.message;
     }
@@ -1308,8 +1318,9 @@ tr.rincian td { background: #faf7f0; padding: 10px 12px 14px; }
     ahspKode.set(b.k, b);
     ahspLabel.set(`${b.k} · ${b.u}`, b.k);
   }
-  const kodeBaruAhsp = () => {
-    const n = ahspCustom.reduce((m, b) => Math.max(m, Number(b.k.slice(2)) || 0), 0);
+  const isiAhsp = (b) => JSON.stringify([b.u, b.s, String(b.v), b.c.map((c) => [c.j, c.u, c.s, String(c.q)])]);
+  const kodeBaruAhsp = (daftar = ahspCustom) => {
+    const n = daftar.reduce((m, b) => Math.max(m, Number(b.k.slice(2)) || 0), 0);
     return `C.${String(n + 1).padStart(3, '0')}`;
   };
   const statusAhspManual = (t) => { $('ac-status').textContent = t; };
