@@ -982,6 +982,8 @@ tr.rincian td { background: #faf7f0; padding: 10px 12px 14px; }
   const KUNCI_VERSI = 'versi-daftar';
   const noRev = (p) => Number(p.revisi) || 1;
   const salinan = (p) => JSON.parse(JSON.stringify(p));
+  // versi membawa salinan AHS manual yang dipakainya, supaya edit atau hapus AHS tidak mengubah nilainya
+  const denganAhsp = (p) => salinan({ ...p, ahspCustom: ahspCustom.filter((b) => (p.items || []).some((it) => it.ahsp === b.k)) });
   const waktuSekarang = () => new Date().toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const simpanVersi = () => simpanDb(daftarVersi, KUNCI_VERSI).catch((e) => { $('status').textContent = 'Gagal menyimpan versi: ' + e.message; });
 
@@ -1019,7 +1021,7 @@ tr.rincian td { background: #faf7f0; padding: 10px 12px 14px; }
 
   // Duplikasi: kondisi sekarang masuk daftar versi, proyek lanjut sebagai revisi berikutnya
   function duplikasiRevisi() {
-    daftarVersi.push({ waktu: waktuSekarang(), data: salinan(proyek) });
+    daftarVersi.push({ waktu: waktuSekarang(), data: denganAhsp(proyek) });
     proyek.revisi = noRev(proyek) + 1;
     renderVersi();
     simpanVersi();
@@ -1029,12 +1031,13 @@ tr.rincian td { background: #faf7f0; padding: 10px 12px 14px; }
   // Buka versi: kondisi sekarang ikut masuk daftar, jadi tidak ada yang hilang
   function bukaVersi(i) {
     const [pilih] = daftarVersi.splice(i, 1);
-    daftarVersi.push({ waktu: waktuSekarang(), data: salinan(proyek) });
-    const d = pilih.data;
-    proyek = { ...kosongProyek(), ...d, items: (d.items || []).map(bersihItem), harga: d.harga || {} };
-    tampilkanSemua();
+    daftarVersi.push({ waktu: waktuSekarang(), data: denganAhsp(proyek) });
+    const { ahspCustom: acVersi, ...isi } = pilih.data;
+    const ganti = gabungAhsp(acVersi);
+    simpanAhspDb().catch((e) => statusAhspManual('Gagal menyimpan: ' + e.message));
+    const pindah = pasangProyek(isi, ganti);
     simpanVersi();
-    catatSimpan(`Rev ${noRev(proyek)} dibuka`);
+    catatSimpan(`Rev ${noRev(proyek)} dibuka${pindah ? `, kode AHS ${pindah}` : ''}`);
   }
 
   function perbarui() { renderRekap(); renderMaterial(); renderJadwal(); renderBagian(); }
@@ -1101,28 +1104,9 @@ tr.rincian td { background: #faf7f0; padding: 10px 12px 14px; }
       const data = JSON.parse(await file.text());
       if (!data || !Array.isArray(data.items)) throw new Error('format tidak dikenali');
       const { ahspCustom: acImpor, ...isi } = data;
-      const ganti = new Map(); // kode di cadangan -> kode di perangkat ini
-      if (Array.isArray(acImpor)) {
-        // AHS di perangkat tidak ditimpa: isi yang sama dipakai bersama, kode bentrok mendapat kode baru
-        const gabung = [...ahspCustom];
-        acImpor.forEach((b) => {
-          const sama = ahspCustom.filter((x) => isiAhsp(x) === isiAhsp(b));
-          if (sama.length) { ganti.set(b.k, (sama.find((x) => x.k === b.k) || sama[0]).k); return; }
-          const k = gabung.some((x) => x.k === b.k) ? kodeBaruAhsp([...gabung, ...acImpor]) : b.k;
-          ganti.set(b.k, k);
-          gabung.push({ ...b, k, manual: true });
-        });
-        ahspCustom = gabung;
-        ahspCustom.forEach(daftarkanAhsp);
-        segarkanIndeks();
-        await simpanAhspDb();
-      }
-      const items = isi.items.map(bersihItem);
-      items.forEach((it) => { if (ganti.has(it.ahsp)) it.ahsp = ganti.get(it.ahsp); });
-      proyek = { ...kosongProyek(), ...isi, items, harga: isi.harga || {} };
-      renderDaftarAhspManual();
-      const pindah = [...ganti].filter(([a, k]) => a !== k).map(([a, k]) => `${a} menjadi ${k}`).join(', ');
-      tampilkanSemua();
+      const ganti = gabungAhsp(acImpor);
+      await simpanAhspDb();
+      const pindah = pasangProyek(isi, ganti);
       catatSimpan(pindah ? `Cadangan diimpor, kode AHS ${pindah}` : 'Cadangan diimpor');
     } catch (err) {
       el.status.textContent = 'Impor gagal: ' + err.message;
@@ -1318,6 +1302,33 @@ tr.rincian td { background: #faf7f0; padding: 10px 12px 14px; }
     ahspKode.set(b.k, b);
     ahspLabel.set(`${b.k} · ${b.u}`, b.k);
   }
+  // Gabung AHS dari cadangan atau versi. AHS di perangkat tidak ditimpa:
+  // isi yang sama dipakai bersama, kode bentrok mendapat kode baru. Hasil: kode asal -> kode di perangkat ini
+  function gabungAhsp(masuk) {
+    const ganti = new Map();
+    if (!Array.isArray(masuk)) return ganti;
+    const gabung = [...ahspCustom];
+    masuk.forEach((b) => {
+      const sama = ahspCustom.filter((x) => isiAhsp(x) === isiAhsp(b));
+      if (sama.length) { ganti.set(b.k, (sama.find((x) => x.k === b.k) || sama[0]).k); return; }
+      const k = gabung.some((x) => x.k === b.k) ? kodeBaruAhsp([...gabung, ...masuk]) : b.k;
+      ganti.set(b.k, k);
+      gabung.push({ ...b, k, manual: true });
+    });
+    ahspCustom = gabung;
+    ahspCustom.forEach(daftarkanAhsp);
+    segarkanIndeks();
+    return ganti;
+  }
+  // Jadikan data proyek aktif; hasil: keterangan kode AHS yang berpindah
+  function pasangProyek(isi, ganti) {
+    const items = (isi.items || []).map(bersihItem);
+    items.forEach((it) => { if (ganti.has(it.ahsp)) it.ahsp = ganti.get(it.ahsp); });
+    proyek = { ...kosongProyek(), ...isi, items, harga: isi.harga || {} };
+    renderDaftarAhspManual();
+    tampilkanSemua();
+    return [...ganti].filter(([a, k]) => a !== k).map(([a, k]) => `${a} menjadi ${k}`).join(', ');
+  }
   const isiAhsp = (b) => JSON.stringify([b.u, b.s, String(b.v), b.c.map((c) => [c.j, c.u, c.s, String(c.q)])]);
   const kodeBaruAhsp = (daftar = ahspCustom) => {
     const n = daftar.reduce((m, b) => Math.max(m, Number(b.k.slice(2)) || 0), 0);
@@ -1429,9 +1440,6 @@ tr.rincian td { background: #faf7f0; padding: 10px 12px 14px; }
   async function hapusAhspManual(b) {
     const dipakai = proyek.items.filter((it) => it.ahsp === b.k).length;
     if (dipakai) { statusAhspManual(`${b.k} dipakai ${dipakai} baris. Lepas dulu dari baris itu (tombol × di kolom AHSP).`); return; }
-    // versi tersimpan hanya menyimpan kodenya: bila dihapus, kode bisa terpakai AHS lain dan harga versi itu berubah
-    const versi = daftarVersi.filter((v) => (v.data.items || []).some((it) => it.ahsp === b.k)).length;
-    if (versi) { statusAhspManual(`${b.k} masih dipakai ${versi} versi tersimpan. Hapus versi itu dulu bila AHS ini memang tidak diperlukan.`); return; }
     if (!confirm(`Hapus ${b.k} · ${b.u} dari database?`)) return;
     ahspCustom = ahspCustom.filter((x) => x.k !== b.k);
     ahspLabel.delete(labelAhsp(b.k));
@@ -1490,6 +1498,10 @@ tr.rincian td { background: #faf7f0; padding: 10px 12px 14px; }
       if (tersimpan) proyek = { ...kosongProyek(), ...tersimpan, items: (tersimpan.items || []).map(bersihItem), harga: tersimpan.harga || {} };
       daftarVersi = (await bacaDb(KUNCI_VERSI)) || [];
       ahspCustom = (await bacaDb(KUNCI_AHSP_CUSTOM)) || [];
+      if (daftarVersi.some((v) => !v.data.ahspCustom)) { // versi dari aplikasi sebelum v14
+        daftarVersi.forEach((v) => { if (!v.data.ahspCustom) v.data = denganAhsp(v.data); });
+        simpanVersi();
+      }
       ahspCustom.forEach(daftarkanAhsp);
       segarkanIndeks();
       renderDaftarAhspManual();
