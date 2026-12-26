@@ -1,9 +1,10 @@
 // Service worker: menyimpan kerangka aplikasi supaya bisa dibuka tanpa internet.
-const CACHE = 'rab-cepat-v10';
+const CACHE = 'rab-cepat-v11';
 const BERKAS = ['./', './index.html', './style.css', './app.js', './manifest.json', './icon.svg'];
 
+// 'reload': ambil dari server, bukan simpanan HTTP browser yang bisa masih versi lama
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BERKAS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BERKAS.map((b) => new Request(b, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
