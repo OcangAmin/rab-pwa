@@ -226,6 +226,7 @@
     }
   })();
 
+  document.addEventListener('touchstart', () => {}, { passive: true }); // iOS: menghidupkan :active
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => { /* aplikasi tetap jalan tanpa offline */ });
   }
