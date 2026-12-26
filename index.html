@@ -89,6 +89,7 @@ td.aksi { white-space: nowrap; }
 .ahsp-drop .kode { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ahsp-drop .sat { color: var(--muted); white-space: nowrap; font-size: 13px; }
 .ahsp-drop .info { display: block; padding: 8px 12px; color: var(--muted); font-size: 13px; cursor: default; }
+.ahsp-drop li.info.aksi { color: var(--accent); cursor: pointer; font-weight: 600; }
 .kosong { color: var(--muted); margin: 12px 0 0; }
 .catatan { color: var(--muted); font-size: 14px; margin: 12px 0 0; }
 .rekap { display: grid; grid-template-columns: 1fr auto; gap: 8px 0; margin: 0; max-width: 480px; margin-left: auto; }
@@ -224,7 +225,32 @@ tr.rincian td { background: #faf7f0; padding: 10px 12px 14px; }
   </section>
 
   <section class="card">
-    <h2>Simpan &amp; cetak</h2>
+    <h2>AHS manual &amp; database saya</h2>
+    <p class="catatan">Analisa buatan sendiri untuk pekerjaan yang tidak ada di Lampiran VI. Tersimpan di perangkat ini, dipakai lagi di proyek lain, dan muncul di pemilih AHSP dengan kode C.001 dst. Harga komponen memakai kartu “Material &amp; upah” seperti AHSP biasa.</p>
+    <div class="row wrap" style="margin-top:12px">
+      <input id="ac-uraian" type="text" placeholder="Uraian pekerjaan" aria-label="Uraian AHS manual" style="flex:2 1 260px">
+      <input id="ac-satuan" type="text" placeholder="Satuan, mis. m3" aria-label="Satuan AHS manual" style="flex:1 1 110px">
+      <input id="ac-basis" type="number" min="0" step="any" value="1" aria-label="Basis AHS manual (per berapa satuan)" style="flex:1 1 110px">
+    </div>
+    <p class="catatan" id="ac-kode-info"></p>
+    <div class="tabel-wrap" style="margin-top:8px">
+      <table>
+        <thead><tr><th>Jenis</th><th>Komponen</th><th>Sat.</th><th class="num">Koefisien</th><th></th></tr></thead>
+        <tbody id="ac-komp"></tbody>
+      </table>
+    </div>
+    <div class="row wrap" style="margin-top:10px">
+      <button id="ac-tambah-komp" type="button" class="btn ghost">+ Komponen</button>
+      <button id="ac-simpan" type="button" class="btn">Simpan AHS</button>
+      <button id="ac-batal" type="button" class="btn ghost">Kosongkan form</button>
+    </div>
+    <p class="catatan" id="ac-status"></p>
+    <h3 style="font-size:15px;margin:16px 0 6px">Tersimpan</h3>
+    <div id="ac-daftar"></div>
+  </section>
+
+  <section class="card">
+    <h2>Jadwal &amp; Kurva-S</h2>
     <p class="catatan">Pekerjaan dijadwalkan berurutan sesuai daftar, dengan durasi (hari) yang diisi tiap baris. Bobot tiap pekerjaan = jumlah biaya ÷ jumlah pekerjaan.</p>
     <div id="kurva" style="margin-top:12px"></div>
     <div id="jadwal" class="blok-kecil"></div>
@@ -332,7 +358,11 @@ tr.rincian td { background: #faf7f0; padding: 10px 12px 14px; }
   });
 
   // ---------- Pemilih AHSP: kotak cari dengan daftar hasil ----------
-  const indeksAhsp = DATA_AHSP.map((b) => ({ b, cari: `${b.k} ${b.u}`.toLowerCase(), kode: b.k.toLowerCase() }));
+  let ahspCustom = [];           // AHS manual buatan user (kode C.001, dst.), disimpan di IndexedDB
+  let indeksAhsp = [];
+  const indeksDari = (b) => ({ b, cari: `${b.k} ${b.u}`.toLowerCase(), kode: b.k.toLowerCase() });
+  const segarkanIndeks = () => { indeksAhsp = [...DATA_AHSP, ...ahspCustom].map(indeksDari); };
+  segarkanIndeks();
   const MAKS_HASIL = 60;
   const drop = document.createElement('ul');
   drop.className = 'ahsp-drop';
@@ -345,7 +375,7 @@ tr.rincian td { background: #faf7f0; padding: 10px 12px 14px; }
   // Semua kata kunci harus cocok (kode atau uraian); kode yang diawali kata pertama tampil lebih dulu
   function cocokAhsp(q) {
     const kata = q.toLowerCase().split(/\s+/).filter(Boolean);
-    if (!kata.length) return DATA_AHSP;
+    if (!kata.length) return indeksAhsp.map((x) => x.b);
     return indeksAhsp
       .filter((x) => kata.every((k) => x.cari.includes(k)))
       .sort((a, b) => (b.kode.startsWith(kata[0]) - a.kode.startsWith(kata[0])))
@@ -384,6 +414,13 @@ tr.rincian td { background: #faf7f0; padding: 10px 12px 14px; }
       info.className = 'info';
       info.textContent = 'Tidak ada AHSP yang cocok. Coba kata lain atau kode, mis. "2.2.1".';
       drop.append(info);
+      if (p.q) {
+        const buat = document.createElement('li');
+        buat.className = 'info aksi';
+        buat.textContent = `＋ Buat AHS manual “${p.q}”`;
+        buat.addEventListener('mousedown', (e) => { e.preventDefault(); bukaFormManual(p.it, p.q); });
+        drop.append(buat);
+      }
     }
     p.hasil.slice(0, MAKS_HASIL).forEach((b, i) => {
       const li = document.createElement('li');
@@ -418,7 +455,7 @@ tr.rincian td { background: #faf7f0; padding: 10px 12px 14px; }
   function bukaDrop(it, input, nomor) {
     const label = it.ahsp ? labelAhsp(it.ahsp) : '';
     const q = input.value === label ? '' : input.value;
-    aktifPilih = { input, it, nomor, hasil: cocokAhsp(q), sorot: 0 };
+    aktifPilih = { input, it, nomor, q, hasil: cocokAhsp(q), sorot: 0 };
     tampilDrop();
   }
   function tutupDrop() {
@@ -463,7 +500,7 @@ tr.rincian td { background: #faf7f0; padding: 10px 12px 14px; }
 
     cari.addEventListener('focus', () => { cari.select(); bukaDrop(it, cari, nomor); });
     cari.addEventListener('input', () => {
-      if (aktifPilih?.input === cari) { aktifPilih.hasil = cocokAhsp(cari.value); aktifPilih.sorot = 0; tampilDrop(); }
+      if (aktifPilih?.input === cari) { aktifPilih.q = cari.value.trim(); aktifPilih.hasil = cocokAhsp(cari.value); aktifPilih.sorot = 0; tampilDrop(); }
       else bukaDrop(it, cari, nomor);
     });
     cari.addEventListener('keydown', (e) => {
@@ -475,7 +512,7 @@ tr.rincian td { background: #faf7f0; padding: 10px 12px 14px; }
       const n = Math.min(p.hasil.length, MAKS_HASIL);
       if (e.key === 'ArrowDown') { p.sorot = Math.min(p.sorot + 1, n - 1); sorotDrop(); e.preventDefault(); }
       else if (e.key === 'ArrowUp') { p.sorot = Math.max(p.sorot - 1, 0); sorotDrop(); e.preventDefault(); }
-      else if (e.key === 'Enter') { if (n) { e.preventDefault(); pilihDrop(p.hasil[p.sorot]); } }
+      else if (e.key === 'Enter') { if (n) { e.preventDefault(); pilihDrop(p.hasil[p.sorot]); } else if (p.q) { e.preventDefault(); bukaFormManual(p.it, p.q); } }
       else if (e.key === 'Escape') { e.preventDefault(); tutupDrop(); cari.value = it.ahsp ? labelAhsp(it.ahsp) : ''; }
       else if (e.key === 'Tab') tutupDrop();
     });
@@ -647,6 +684,7 @@ tr.rincian td { background: #faf7f0; padding: 10px 12px 14px; }
     h.textContent = `${b.k} · ${b.u}`;
     td.append(h, paragraf(`Koefisien untuk ${b.v} ${b.s || 'satuan'} pekerjaan. Harga komponen diisi di kartu “Material & upah”.`));
     if (!b.st) td.append(paragraf('Status Normatif tidak tercantum di ringkasan sumber.'));
+    if (b.manual) td.append(paragraf('AHS manual buatan sendiri, bukan dari Lampiran VI.'));
     const kurang = b.c.filter((c) => !(hargaKomp(kunciKomp(c)) > 0)).length;
     if (kurang) td.append(paragraf(`${kurang} dari ${b.c.length} komponen belum punya harga; analisa belum lengkap.`, 'pr'));
     const basis = num(b.v) || 1;
@@ -1050,7 +1088,7 @@ tr.rincian td { background: #faf7f0; padding: 10px 12px 14px; }
   });
 
   $('ekspor-json').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify(proyek, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify({ ...proyek, ahspCustom }, null, 2)], { type: 'application/json' });
     unduh(blob, `rab-${slug(proyek.nama) || 'proyek'}-${tanggal()}.json`);
     el.status.textContent = 'Cadangan JSON diunduh';
   });
@@ -1062,7 +1100,18 @@ tr.rincian td { background: #faf7f0; padding: 10px 12px 14px; }
     try {
       const data = JSON.parse(await file.text());
       if (!data || !Array.isArray(data.items)) throw new Error('format tidak dikenali');
-      proyek = { ...kosongProyek(), ...data, items: data.items.map(bersihItem), harga: data.harga || {} };
+      const { ahspCustom: acImpor, ...isi } = data;
+      proyek = { ...kosongProyek(), ...isi, items: isi.items.map(bersihItem), harga: isi.harga || {} };
+      if (Array.isArray(acImpor)) {
+        // gabung: AHS manual dari cadangan menimpa kode yang sama, lainnya tetap
+        const peta = new Map(ahspCustom.map((b) => [b.k, b]));
+        acImpor.forEach((b) => peta.set(b.k, { ...b, manual: true }));
+        ahspCustom = [...peta.values()];
+        ahspCustom.forEach(daftarkanAhsp);
+        segarkanIndeks();
+        await simpanAhspDb();
+        renderDaftarAhspManual();
+      }
       tampilkanSemua();
       catatSimpan('Cadangan diimpor');
     } catch (err) {
@@ -1248,12 +1297,192 @@ tr.rincian td { background: #faf7f0; padding: 10px 12px 14px; }
     return zip(berkas);
   }
 
+  // ---------- AHS manual & database saya ----------
+  const KUNCI_AHSP_CUSTOM = 'ahsp-custom';
+  let ahspCustomEdit = null;   // kode yang sedang diedit, null = baru
+  let ahspUntukBaris = null;   // baris yang menunggu AHS manual dari pemilih
+  let formKomp = [];           // komponen di form: { j, u, s, q }
+
+  function daftarkanAhsp(b) {
+    if (ahspKode.has(b.k)) ahspLabel.delete(labelAhsp(b.k));
+    ahspKode.set(b.k, b);
+    ahspLabel.set(`${b.k} · ${b.u}`, b.k);
+  }
+  const kodeBaruAhsp = () => {
+    const n = ahspCustom.reduce((m, b) => Math.max(m, Number(b.k.slice(2)) || 0), 0);
+    return `C.${String(n + 1).padStart(3, '0')}`;
+  };
+  const statusAhspManual = (t) => { $('ac-status').textContent = t; };
+
+  function gambarFormKomp() {
+    const tb = $('ac-komp');
+    tb.textContent = '';
+    formKomp.forEach((c, i) => {
+      const tr = document.createElement('tr');
+      const jenis = document.createElement('select');
+      jenis.setAttribute('aria-label', `Jenis komponen ${i + 1}`);
+      [['T', 'Tenaga'], ['B', 'Bahan'], ['A', 'Alat']].forEach(([v, t]) => {
+        const o = document.createElement('option');
+        o.value = v; o.textContent = t;
+        if (c.j === v) o.selected = true;
+        jenis.append(o);
+      });
+      jenis.addEventListener('change', () => { c.j = jenis.value; });
+      const sel = (node) => { const x = document.createElement('td'); x.append(node); return x; };
+      const hapus = document.createElement('button');
+      hapus.type = 'button';
+      hapus.className = 'btn kecil ghost';
+      hapus.textContent = '×';
+      hapus.setAttribute('aria-label', `Hapus komponen ${i + 1}`);
+      hapus.addEventListener('click', () => { formKomp.splice(i, 1); gambarFormKomp(); });
+      tr.append(
+        sel(jenis),
+        sel(buatInput('text', c.u, `Uraian komponen ${i + 1}`, (v) => { c.u = v; })),
+        sel(buatInput('text', c.s, `Satuan komponen ${i + 1}`, (v) => { c.s = v; })),
+        sel(buatInput('number', c.q, `Koefisien komponen ${i + 1}`, (v) => { c.q = v; })),
+        sel(hapus),
+      );
+      tb.append(tr);
+    });
+  }
+
+  function kosongkanFormAhsp() {
+    ahspCustomEdit = null;
+    ahspUntukBaris = null;
+    $('ac-uraian').value = '';
+    $('ac-satuan').value = '';
+    $('ac-basis').value = '1';
+    $('ac-kode-info').textContent = `Kode: ${kodeBaruAhsp()} (otomatis)`;
+    formKomp = [{ j: 'T', u: '', s: '', q: '' }];
+    gambarFormKomp();
+    statusAhspManual('');
+  }
+
+  function bukaFormManual(it, uraian) {
+    tutupDrop();
+    kosongkanFormAhsp();
+    $('ac-uraian').value = uraian;
+    ahspUntukBaris = it;
+    const no = proyek.items.indexOf(it) + 1;
+    statusAhspManual(`Isi komponen lalu Simpan. AHS akan langsung dipasang ke baris ${no || '?'}.`);
+    $('ac-uraian').scrollIntoView({ block: 'center' });
+    $('ac-uraian').focus();
+  }
+
+  function muatAhspKeForm(b) {
+    kosongkanFormAhsp();
+    ahspCustomEdit = b.k;
+    $('ac-uraian').value = b.u;
+    $('ac-satuan').value = b.s || '';
+    $('ac-basis').value = b.v;
+    $('ac-kode-info').textContent = `Kode: ${b.k} (sedang diedit)`;
+    formKomp = b.c.map((c) => ({ j: c.j, u: c.u, s: c.s || '', q: c.q }));
+    gambarFormKomp();
+    statusAhspManual(`Mengedit ${b.k}. Simpan untuk memperbarui.`);
+    $('ac-uraian').scrollIntoView({ block: 'center' });
+  }
+
+  function renderDaftarAhspManual() {
+    const box = $('ac-daftar');
+    box.textContent = '';
+    if (!ahspCustom.length) { box.append(paragraf('Belum ada AHS manual.')); return; }
+    ahspCustom.forEach((b) => {
+      const baris = document.createElement('div');
+      baris.className = 'row wrap';
+      baris.style.margin = '4px 0';
+      const teks = document.createElement('span');
+      teks.style.flex = '1 1 260px';
+      const dipakai = proyek.items.filter((it) => it.ahsp === b.k).length;
+      teks.textContent = `${b.k} · ${b.u} (${b.c.length} komponen${dipakai ? `, dipakai ${dipakai} baris` : ''})`;
+      const ubah = document.createElement('button');
+      ubah.type = 'button';
+      ubah.className = 'btn kecil ghost';
+      ubah.textContent = 'Edit';
+      ubah.setAttribute('aria-label', `Edit ${b.k}`);
+      ubah.addEventListener('click', () => muatAhspKeForm(b));
+      const hapus = document.createElement('button');
+      hapus.type = 'button';
+      hapus.className = 'btn kecil danger';
+      hapus.textContent = 'Hapus';
+      hapus.setAttribute('aria-label', `Hapus ${b.k}`);
+      hapus.addEventListener('click', () => hapusAhspManual(b));
+      baris.append(teks, ubah, hapus);
+      box.append(baris);
+    });
+  }
+
+  async function simpanAhspDb() {
+    await simpanDb(ahspCustom, KUNCI_AHSP_CUSTOM);
+  }
+
+  async function hapusAhspManual(b) {
+    const dipakai = proyek.items.filter((it) => it.ahsp === b.k).length;
+    if (dipakai) { statusAhspManual(`${b.k} dipakai ${dipakai} baris. Lepas dulu dari baris itu (tombol × di kolom AHSP).`); return; }
+    // versi tersimpan hanya menyimpan kodenya: bila dihapus, kode bisa terpakai AHS lain dan harga versi itu berubah
+    const versi = daftarVersi.filter((v) => (v.data.items || []).some((it) => it.ahsp === b.k)).length;
+    if (versi) { statusAhspManual(`${b.k} masih dipakai ${versi} versi tersimpan. Hapus versi itu dulu bila AHS ini memang tidak diperlukan.`); return; }
+    if (!confirm(`Hapus ${b.k} · ${b.u} dari database?`)) return;
+    ahspCustom = ahspCustom.filter((x) => x.k !== b.k);
+    ahspLabel.delete(labelAhsp(b.k));
+    ahspKode.delete(b.k);
+    segarkanIndeks();
+    try { await simpanAhspDb(); } catch (e) { statusAhspManual('Gagal menyimpan: ' + e.message); return; }
+    if (ahspCustomEdit === b.k) kosongkanFormAhsp();
+    renderDaftarAhspManual();
+    statusAhspManual(`${b.k} dihapus dari database.`);
+  }
+
+  async function simpanAhspManual() {
+    const uraian = $('ac-uraian').value.trim();
+    const satuan = $('ac-satuan').value.trim();
+    const basis = num($('ac-basis').value);
+    if (!uraian) return statusAhspManual('Uraian pekerjaan wajib diisi.');
+    if (!(basis > 0)) return statusAhspManual('Basis harus lebih dari 0.');
+    const komp = formKomp.filter((c) => c.u.trim() || String(c.q).trim());
+    if (!komp.length) return statusAhspManual('Tambahkan minimal satu komponen.');
+    const salah = komp.findIndex((c) => !c.u.trim() || !c.s.trim() || !(num(c.q) > 0));
+    if (salah >= 0) return statusAhspManual(`Komponen ${salah + 1}: uraian, satuan, dan koefisien (> 0) wajib diisi.`);
+
+    const kode = ahspCustomEdit || kodeBaruAhsp();
+    const editing = !!ahspCustomEdit;
+    const untuk = ahspUntukBaris;
+    const blok = {
+      k: kode, u: uraian, s: satuan, v: String(basis), st: 'Manual', manual: true,
+      c: komp.map((c) => ({ j: c.j, u: c.u.trim(), s: c.s.trim(), q: String(c.q).trim() })),
+    };
+    ahspCustom = ahspCustom.some((b) => b.k === kode) ? ahspCustom.map((b) => (b.k === kode ? blok : b)) : [...ahspCustom, blok];
+    daftarkanAhsp(blok);
+    segarkanIndeks();
+    try { await simpanAhspDb(); } catch (e) { return statusAhspManual('Gagal menyimpan: ' + e.message); }
+
+    if (editing) {
+      // baris yang memakai AHS ini ikut uraian dan satuan terbaru
+      proyek.items.forEach((it) => { if (it.ahsp === kode) { it.uraian = uraian; if (satuan) it.satuan = satuan; } });
+    }
+    if (untuk && proyek.items.includes(untuk)) pilihAhsp(untuk, labelAhsp(kode));
+    else { segarkan(); catatSimpan(); }
+    renderDaftarAhspManual();
+    kosongkanFormAhsp();
+    statusAhspManual(untuk && proyek.items.includes(untuk)
+      ? `${kode} tersimpan dan dipasang ke baris.`
+      : `${kode} tersimpan.`);
+  }
+
+  $('ac-tambah-komp').addEventListener('click', () => { formKomp.push({ j: 'B', u: '', s: '', q: '' }); gambarFormKomp(); });
+  $('ac-simpan').addEventListener('click', simpanAhspManual);
+  $('ac-batal').addEventListener('click', kosongkanFormAhsp);
+
   // ---------- Mulai ----------
   (async () => {
     try {
       const tersimpan = await bacaDb();
       if (tersimpan) proyek = { ...kosongProyek(), ...tersimpan, items: (tersimpan.items || []).map(bersihItem), harga: tersimpan.harga || {} };
       daftarVersi = (await bacaDb(KUNCI_VERSI)) || [];
+      ahspCustom = (await bacaDb(KUNCI_AHSP_CUSTOM)) || [];
+      ahspCustom.forEach(daftarkanAhsp);
+      segarkanIndeks();
+      renderDaftarAhspManual();
+      kosongkanFormAhsp();
       tampilkanSemua();
       el.status.textContent = 'Siap · data di perangkat ini';
     } catch (e) {
