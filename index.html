@@ -7,6 +7,7 @@
 <title>RAB Cepat · PWA</title>
 <meta name="description" content="Aplikasi RAB offline: volume, AHSP, analisa harga, jadwal, Kurva-S, dan ekspor, dihitung di perangkat Anda.">
 <meta name="theme-color" content="#b5561f">
+<link rel="manifest" href="manifest.json">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KICA8cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9Ijk2IiBmaWxsPSIjYjU1NjFmIi8+CiAgPHJlY3QgeD0iMTIwIiB5PSIxMTAiIHdpZHRoPSIyNzIiIGhlaWdodD0iMjkyIiByeD0iMTgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZmRmOCIgc3Ryb2tlLXdpZHRoPSIyMiIvPgogIDxwYXRoIGQ9Ik0xNjggMTkwaDE3Nk0xNjggMjUyaDE3Nk0xNjggMzE0aDExMiIgc3Ryb2tlPSIjZmZmZGY4IiBzdHJva2Utd2lkdGg9IjIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPC9zdmc+Cg==">
 <style>
 :root {
@@ -199,7 +200,28 @@ html.mode-hp body>*:not(#hp){display:none}
 #hp .hit .hs{flex:1;color:var(--muted);font-size:13px;min-width:0}
 #hp .hit .jm{font-weight:600;white-space:nowrap}
 #hp .kt{display:flex;align-items:center;color:var(--muted);font-size:13px}
-#hp .kt span{flex:1}
+#hp .kt>span{flex:1}
+#hp .rm{position:relative;display:inline-flex;align-items:center;gap:4px;flex:none;min-height:30px;max-width:56%;margin-right:6px;padding:0 9px;border:1px solid var(--accent);border-radius:999px;background:var(--tint);color:var(--tua);font-size:12px;font-weight:600;white-space:nowrap}
+#hp .rm::after{content:"";position:absolute;inset:-7px -4px}
+#hp .rm svg{width:13px;height:13px;flex:none}
+#hp .rm span{overflow:hidden;text-overflow:ellipsis}
+#hp .rm.ada{background:var(--accent);color:#fff}
+#hp #h-lembar .lf .mut{font-size:12px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#hp .pr{display:flex;gap:8px;margin-bottom:8px}
+#hp .pr button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 10px;border:1px solid var(--accent);border-radius:10px;background:var(--tint);color:var(--tua);font-size:14px;font-weight:600;white-space:nowrap}
+#hp .pr button svg{width:15px;height:15px;flex:none}
+#hp .rb{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}
+#hp .rb-h{display:flex;align-items:center;gap:8px}
+#hp .rb-h .tb{width:38px;height:38px;min-height:38px;font-size:18px;font-weight:700;padding:0}
+#hp .rb-h .tb[data-t="-1"]{border-color:var(--danger);color:var(--danger);background:var(--tintb)}
+#hp .rb-h input{flex:1;min-width:0;min-height:38px!important;padding:0 10px!important;font-size:14px!important}
+#hp .rb-h .x{width:38px;height:38px}
+#hp .rb-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+#hp .rb-g label{margin:0!important;font-size:12px}
+#hp .rb-g input{min-height:40px!important;padding:0 8px!important;font-size:15px!important;text-align:right!important;margin-top:4px!important}
+#hp .rb-s{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:13px;color:var(--muted)}
+#hp .rb-s b{color:var(--ink)}
+#hp .rb-s b.min{color:var(--danger)}
 #hp .grip{width:44px;height:44px;margin-right:-12px;display:grid;place-items:center;touch-action:none;cursor:grab;color:var(--tepi)}
 #hp .wr{color:var(--danger);font-weight:600;font-size:13px;padding-bottom:12px}
 #hp .br.pilih{outline:2px solid var(--accent);outline-offset:-2px}
@@ -342,7 +364,7 @@ html.mode-hp body>*:not(#hp){display:none}
 #hp .atas #h-tambah{min-height:44px}
 #hp .pb span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #hp .gr b,#hp .hr .nm b,#hp .jr .t b,#hp .jd,#hp .br .wr,#hp .ks b,#hp .ks span{overflow-wrap:anywhere}
-#hp .kt span{min-width:0}
+#hp .kt>span{min-width:0}
 #hp input[type=text],#hp input[type=date],#hp textarea,#hp .kol{display:block;width:100%;min-height:48px;border:1px solid var(--tepi);border-radius:10px;background:#fff;color:var(--ink);padding:0 12px;margin:0;font:inherit;font-size:16px;text-align:left;-webkit-user-select:text;user-select:text;-webkit-appearance:none;appearance:none}
 #hp textarea{padding:11px 12px;min-height:96px;resize:none;line-height:1.36}
 #hp textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
@@ -795,7 +817,8 @@ html.mode-hp body{overflow:clip}
 #hp .br .hit,#hp .br .kt{display:contents}
 #hp .br .grip{grid-area:1/1/span 3/2;margin:0}
 #hp .br .jd{grid-area:1/2;-webkit-line-clamp:3}
-#hp .br .kt span{grid-area:2/2;font-size:13px;color:var(--muted)}
+#hp .br .kt>span{grid-area:2/2;font-size:13px;color:var(--muted)}
+#hp .br .rm{grid-area:3/3;justify-self:stretch;justify-content:center;max-width:100%;min-height:26px;margin:6px 0 0;padding:0 8px}
 #hp .br .wr{grid-area:3/2;padding:0}
 #hp .br .hs,#hp .br .jm{display:none}
 #hp .br .kf{grid-row:1/span 2}
@@ -1307,10 +1330,17 @@ html.mode-hp body{overflow:clip}
     besi: { nama: 'Besi tulangan: kg = batang × panjang × 0,61654 × d² / 100', kolom: [['n', 'Jumlah batang'], ['p', 'Panjang per batang (m)'], ['l', 'Diameter (mm)']] }
   };
 
+  function nilaiBarisHitung(r) {
+    const ada = ['n', 'p', 'l', 't'].map((k) => r[k]).filter((x) => x !== undefined && x !== null && x !== '');
+    if (!ada.length) return 0;
+    return (r.tanda === -1 ? -1 : 1) * ada.reduce((a, b) => a * num(b), 1);
+  }
+
   // Volume dari isian sesuai jenis hitung (kolom kosong dilewati pada jenis ruang)
   function hitungVolume(h) {
     const v = (k) => num(h[k]);
     const bulat = (x) => Math.max(0, Math.round(x * 10000) / 10000);
+    if (h.jenis === 'rincian') return bulat((h.baris || []).reduce((s, r) => s + nilaiBarisHitung(r), 0));
     if (h.jenis === 'galian') return bulat(((v('a') + v('l')) / 2) * v('p') * v('t') - v('k'));
     if (h.jenis === 'besi') return bulat(v('n') * v('p') * 0.61654 * v('l') * v('l') / 100);
     const ada = ['n', 'p', 'l', 't'].map((k) => h[k]).filter((x) => x !== undefined && x !== null && x !== '');
@@ -1462,6 +1492,7 @@ html.mode-hp body{overflow:clip}
     const h = document.createElement('h3');
     h.textContent = 'Hitung volume';
     const h0 = Object.assign({ jenis: 'ruang', n: '', p: '', l: '', t: '', a: '', k: '' }, it.hitung || {});
+    if (!JENIS_HITUNG[h0.jenis]) h0.jenis = 'ruang';
     const hasil = paragraf('', 'cat');
     const satuanHasil = () => (h0.jenis === 'besi' ? 'kg' : (it.satuan || 'satuan'));
     const tampil = () => { hasil.textContent = `Hasil: ${angka(hitungVolume(h0))} ${satuanHasil()} · kolom kosong dilewati`; };
@@ -2277,7 +2308,7 @@ html.mode-hp body{overflow:clip}
       daftar: 'M4 6H20M4 12H20M4 18H14', harga: 'M4 4H12L20 12L12 20L4 12ZM8.5 8.5H8.6', jadwal: 'M4 4V20H20M7 16C12 16 12 7 19 7',
       proyek: 'M5 3H14L19 8V21H5ZM14 3V8H19M9 13H15M9 17H13', tutup: 'M6 6L18 18M18 6L6 18', kurang: 'M6 12H18', tambah: 'M6 12H18M12 6V18',
       hapus: 'M5 7H19M10 7V4H14V7M7 7L8 20H16L17 7', salin: 'M9 9H20V20H9ZM5 15H4V4H15V5', grip: 'M7 9H17M7 15H17',
-      geser: 'M4 8H20M4 16H20M9 5V11M15 13V19', mundur: 'M9 6H20V18H9L3 12ZM12 10L16 14M16 10L12 14', lanjut: 'M9 6L15 12L9 18', kembali: 'M15 6L9 12L15 18',
+      geser: 'M4 8H20M4 16H20M9 5V11M15 13V19', rumus: 'M5 3H19V21H5ZM8 7H16M8 12H10M14 12H16M8 16H10M14 16H16', mundur: 'M9 6H20V18H9L3 12ZM12 10L16 14M16 10L12 14', lanjut: 'M9 6L15 12L9 18', kembali: 'M15 6L9 12L15 18',
     };
     const ik = (k) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${JALUR[k]}"/></svg>`;
     const HAL = ['pekerjaan', 'harga', 'jadwal', 'proyek'], JUDUL = ['Pekerjaan', 'Harga', 'Jadwal', 'Proyek'];
@@ -2663,7 +2694,7 @@ html.mode-hp body{overflow:clip}
       const e = document.createElement('div');
       e.className = 'br';
       e.dataset.id = id;
-      e.innerHTML = `<div class="blk" inert><button type="button" class="dup">${ik('salin')}Duplikat</button><button type="button" class="hps">Hapus${ik('hapus')}</button></div><div class="mk"><button type="button" class="jd"></button><div class="hit"><button type="button" class="vol"></button><label class="kf sv lbr"><input class="fi" data-fi="volume" autocomplete="off"><i></i></label><span class="hs"></span><label class="kf sh lbr"><input class="fi" data-fi="harga" autocomplete="off"><b class="hn"></b></label><span class="jm"></span><span class="jk lbr"><b></b><small></small></span><label class="kf sd lbr"><input class="fi" data-fi="durasi" autocomplete="off"><i>hari</i></label></div><div class="kt"><span></span><button type="button" class="grip">${ik('grip')}</button></div><div class="wr"></div></div>`;
+      e.innerHTML = `<div class="blk" inert><button type="button" class="dup">${ik('salin')}Duplikat</button><button type="button" class="hps">Hapus${ik('hapus')}</button></div><div class="mk"><button type="button" class="jd"></button><div class="hit"><button type="button" class="vol"></button><label class="kf sv lbr"><input class="fi" data-fi="volume" autocomplete="off"><i></i></label><span class="hs"></span><label class="kf sh lbr"><input class="fi" data-fi="harga" autocomplete="off"><b class="hn"></b></label><span class="jm"></span><span class="jk lbr"><b></b><small></small></span><label class="kf sd lbr"><input class="fi" data-fi="durasi" autocomplete="off"><i>hari</i></label></div><div class="kt"><span></span><button type="button" class="rm" data-a="rumus">${ik('rumus')}<span>Rumus</span></button><button type="button" class="grip">${ik('grip')}</button></div><div class="wr"></div></div>`;
       return e;
     }
     const teksVolume = (it) => (String(it.volume ?? '') === '' ? 'Isi volume' : `${angka(num(it.volume))} ${it.satuan || ''}`.trim());
@@ -2687,6 +2718,11 @@ html.mode-hp body{overflow:clip}
         [['volume', it.volume, 4], ['harga', it.harga, 2], ['durasi', it.durasi, 0]].forEach(([f, v, n]) => tulisFi(q(`[data-fi=${f}]`, e), v, n, `${{ volume: 'Volume', harga: 'Harga satuan', durasi: 'Durasi' }[f]} ${namaBaris(it)}`));
         q('.sv i', e).textContent = it.satuan || '';
         q('.kt span', e).textContent = [it.ahsp, r.dur ? `${r.dur} hari${proyek.mulai ? `, mulai ${tglPendek(r.mulai)}` : ''}` : 'durasi belum diisi'].filter(Boolean).join(' · ');
+        const rm = q('.rm', e), rms = teksUkuran(it), rmk = teksRumusSingkat(it);
+        rm.classList.toggle('ada', !!rms);
+        q('span', rm).textContent = rmk ? `= ${rmk}` : 'Rumus';
+        rm.title = rms ? `Dari ukuran: ${rms}` : 'Hitung volume dari rumus';
+        rm.setAttribute('aria-label', rms ? `Ubah rumus volume ${namaBaris(it)}, ${rms}` : `Hitung volume ${namaBaris(it)} dengan rumus`);
         q('.grip', e).setAttribute('aria-label', `Pindahkan ${namaBaris(it)}, urutan ${i + 1} dari ${n}. Pakai panah atas atau bawah.`);
         const w = kurangHarga(it);
         q('.wr', e).hidden = !w;
@@ -2828,7 +2864,7 @@ html.mode-hp body{overflow:clip}
     daftar.addEventListener('pointerdown', (e) => {
       if (G || e.button) return;
       const b = e.target.closest('.br');
-      if (!b || e.target.closest('.blk')) return;
+      if (!b || e.target.closest('.blk, .rm')) return;
       if (lebar) { if (!e.target.closest('.grip')) return; akhiri(); }
       if (terbuka && terbuka !== b) tutupBaris();
       G = {
@@ -2897,6 +2933,7 @@ html.mode-hp body{overflow:clip}
       const b = e.target.closest('.br');
       if (!b) return;
       const id = +b.dataset.id;
+      if (e.target.closest('.rm') && !terbuka) { akhiri(); bukaUkuran(id); return; }
       if (lebar) { if (!e.target.closest('.kf, .grip')) { akhiri(); if (idUbah !== id) bukaUbah(id); else pilihSegmen('rincian'); } return; }
       if (e.target.closest('.hps')) { terbuka = null; hapus(id); return; }
       if (e.target.closest('.dup')) { tutupBaris(); duplikat(id); return; }
@@ -2940,11 +2977,11 @@ html.mode-hp body{overflow:clip}
       const tombol = (k) => {
         if (k === '<') return `<button type="button" class="k" data-a="<" aria-label="Hapus angka">${ik('mundur')}</button>`;
         if (k === 'ok') return '<button type="button" class="k s" data-a="ok">Selesai</button>';
-        if (k === 'g') return '<button type="button" class="k g" data-a="g">Gambar</button>';
         return `<button type="button" class="k" data-a="${k}">${k}</button>`;
       };
-      const bawah = o.gambar ? [',', 0, 'g'] : o.des ? [',', 0, '000'] : ['000', 0, '00'];
-      papan.innerHTML = `<div class="pa"><div class="n"></div><button type="button" class="x" data-a="batal" aria-label="Batal">${ik('tutup')}</button></div><div class="nilai"><button type="button" class="tb" data-a="-" aria-label="Kurangi">${ik('kurang')}</button><div aria-live="polite"></div><button type="button" class="tb" data-a="+" aria-label="Tambah">${ik('tambah')}</button></div><div class="px lbr"></div><div class="kk">${[1, 2, 3, '<', 4, 5, 6, 'ok', 7, 8, 9, ...bawah].map(tombol).join('')}</div>`;
+      const bawah = o.des ? [',', 0, '000'] : ['000', 0, '00'];
+      const aksi = o.rumus || o.gambar ? `<div class="pr">${o.rumus ? `<button type="button" data-a="r">${ik('rumus')}<span>Hitung rumus</span></button>` : ''}${o.gambar ? '<button type="button" data-a="g">Gambar dinding</button>' : ''}</div>` : '';
+      papan.innerHTML = `<div class="pa"><div class="n"></div><button type="button" class="x" data-a="batal" aria-label="Batal">${ik('tutup')}</button></div><div class="nilai"><button type="button" class="tb" data-a="-" aria-label="Kurangi">${ik('kurang')}</button><div aria-live="polite"></div><button type="button" class="tb" data-a="+" aria-label="Tambah">${ik('tambah')}</button></div>${aksi}<div class="px lbr"></div><div class="kk">${[1, 2, 3, '<', 4, 5, 6, 'ok', 7, 8, 9, ...bawah].map(tombol).join('')}</div>`;
       q('.n', papan).textContent = o.judul;
       q('.px', papan).dataset.awal = P.teks === '' ? 'kosong' : `${o.awalan || ''}${desimal(keAngka(P.teks), 4)} ${o.satuan}`;
       papan.inert = false;
@@ -2990,6 +3027,7 @@ html.mode-hp body{overflow:clip}
         x?.blur();
         return;
       }
+      if (a === 'r') { const f = P.rumus; selesaiPapan(); f(); return; }
       if (a === 'g') { const f = P.gambar; selesaiPapan(); f(); return; }
       if (a === '+' || a === '-') {
         const v = keAngka(P.teks) || 0;
@@ -3153,7 +3191,7 @@ html.mode-hp body{overflow:clip}
     function opsiVolume(id, diUbah) {
       const it = cari(id);
       return {
-        judul: diUbah ? 'Volume' : namaBaris(it), nilai: it.volume, satuan: it.satuan || '', des: 4, gambar: bisaGambar(it) ? () => bukaGambar(id) : null,
+        judul: diUbah ? 'Volume' : namaBaris(it), nilai: it.volume, satuan: it.satuan || '', des: 4, rumus: () => bukaUkuran(id), gambar: bisaGambar(it) ? () => bukaGambar(id) : null,
         langkah: () => (/^m3$|^m³$/i.test(it.satuan || '') ? 0.1 : 1),
         set: (v) => { const x = cari(id); x.volume = v; delete x.hitung; },
         elemen: () => (diUbah ? q('[data-f=volume]', $('h-ubah')) : simpul.get(id)),
@@ -3499,12 +3537,23 @@ html.mode-hp body{overflow:clip}
     }
 
     // ----- Lembar Hitung volume dari ukuran
-    const NAMA_HITUNG = { ruang: 'Ruang', galian: 'Galian', besi: 'Besi' };
+    const NAMA_HITUNG = { ruang: 'Ruang', galian: 'Galian', besi: 'Besi', rincian: 'Rincian' };
+    const JENIS_URUT = ['ruang', 'galian', 'besi', 'rincian'];
+    const BARIS_ISI = ['n', 'p', 'l', 't'];
+    const barisAda = (r) => BARIS_ISI.some((k) => String(r[k] ?? '') !== '');
     function teksRumus(h) {
+      if (h.jenis === 'rincian') {
+        const isi = (h.baris || []).filter(barisAda);
+        if (!isi.length) return '';
+        return isi.map((r, i) => {
+          const e = BARIS_ISI.filter((k) => String(r[k] ?? '') !== '').map((k) => angka(num(r[k]))).join(' × ');
+          return `${r.tanda === -1 ? (i ? ' − ' : '−') : (i ? ' + ' : '')}${e}`;
+        }).join('');
+      }
       const v = (k) => angka(num(h[k])), k = num(h.k) ? ` − ${v('k')}` : '';
       if (h.jenis === 'galian') return `${v('p')} × ½(${v('a')} + ${v('l')}) × ${v('t')}${k}`;
       if (h.jenis === 'besi') return `${v('n')} × ${v('p')} × 0,61654 × ${v('l')}² / 100`;
-      return ['n', 'p', 'l', 't'].filter((x) => String(h[x] ?? '') !== '').map(v).join(' × ') + k;
+      return BARIS_ISI.filter((x) => String(h[x] ?? '') !== '').map(v).join(' × ') + k;
     }
     // Gambar yang tersimpan dibaca lagi hanya bila angkanya masih sama dengan ukuran di baris itu
     function gambarDari(it) {
@@ -3518,41 +3567,101 @@ html.mode-hp body{overflow:clip}
       const kot = g.d.reduce((a, d) => a + d.w * d.h, 0), buk = g.d.reduce((a, d) => a + d.b.reduce((c, o) => c + o.w * o.h, 0), 0);
       return { n: g.sisi, p: bulat4(kot), k: bulat4(buk * g.sisi) };
     }
+    function teksRumusSingkat(it) {
+      if (!it.hitung) return '';
+      const g = gambarDari(it);
+      if (g) return `${g.d.length} dinding`;
+      const j = it.hitung.jenis || 'ruang';
+      if (j === 'rincian') {
+        const jml = (it.hitung.baris || []).filter(barisAda).length;
+        return jml ? `${jml} baris` : '';
+      }
+      if (j === 'galian') return 'Galian';
+      if (j === 'besi') return 'Besi';
+      const t = teksRumus({ jenis: 'ruang', ...it.hitung });
+      return t && t.length <= 10 ? t : 'Ruang';
+    }
     function teksUkuran(it) {
       if (!it.hitung) return '';
       const g = gambarDari(it);
-      return g ? `gambar ${g.d.length} dinding, ${teksRumus(it.hitung)}` : teksRumus({ jenis: 'ruang', ...it.hitung });
+      if (g) return `gambar ${g.d.length} dinding, ${teksRumus(it.hitung)}`;
+      if (it.hitung.jenis === 'rincian') {
+        const jml = (it.hitung.baris || []).filter(barisAda).length;
+        return jml ? `${jml} baris: ${teksRumus(it.hitung)}` : '';
+      }
+      return teksRumus({ jenis: 'ruang', ...it.hitung });
     }
     function bukaUkuran(id) {
       const p = potret(), awal = cari(id), v0 = awal.volume;
       selesaiPapan();
-      const h = { jenis: 'ruang', n: '', p: '', l: '', t: '', a: '', k: '', ...(gambarDari(awal) ? {} : awal.hitung) };
+      const asal = gambarDari(awal) ? {} : (awal.hitung || {});
+      const h = { jenis: 'ruang', n: '', p: '', l: '', t: '', a: '', k: '', ...asal, baris: Array.isArray(asal.baris) ? asal.baris.map((r) => ({ ket: r.ket || '', tanda: r.tanda === -1 ? -1 : 1, n: r.n ?? '', p: r.p ?? '', l: r.l ?? '', t: r.t ?? '' })) : [] };
       delete h.gambar;
-      if (!JENIS_HITUNG[h.jenis]) h.jenis = 'ruang';
-      const ada = () => JENIS_HITUNG[h.jenis].kolom.some(([k]) => String(h[k] ?? '') !== '');
+      if (!NAMA_HITUNG[h.jenis]) h.jenis = 'ruang';
+      const barisKosong = () => ({ ket: '', tanda: 1, n: '', p: '', l: '', t: '' });
+      const siapkanRincian = () => {
+        if (h.baris.length) return;
+        if (BARIS_ISI.some((k) => String(h[k] ?? '') !== '')) h.baris.push({ ket: '', tanda: 1, n: h.n, p: h.p, l: h.l, t: h.t });
+        if (num(h.k) > 0) h.baris.push({ ket: 'Pengurang', tanda: -1, n: '', p: h.k, l: '', t: '' });
+        if (!h.baris.length) h.baris.push(barisKosong());
+      };
+      if (h.jenis === 'rincian') siapkanRincian();
+      const ada = () => h.jenis === 'rincian' ? h.baris.some(barisAda) : JENIS_HITUNG[h.jenis].kolom.some(([k]) => String(h[k] ?? '') !== '');
+      const salinHitung = () => h.jenis === 'rincian'
+        ? { jenis: 'rincian', baris: h.baris.filter(barisAda).map((r) => ({ ...r })) }
+        : { jenis: h.jenis, n: h.n, p: h.p, l: h.l, t: h.t, a: h.a, k: h.k };
+      const teksSub = (r) => {
+        if (!barisAda(r)) return '—';
+        const x = nilaiBarisHitung(r);
+        return `${x < 0 ? '− ' : '+ '}${angka(Math.abs(bulat4(x)))}`;
+      };
       dasarTotal = hitung().total;
       bukaLembar({
         judul: 'Hitung volume',
-        isi: `<div class="lb" style="margin-top:4px">Jenis hitungan</div><div class="pilihan">${Object.keys(JENIS_HITUNG).map((j) => `<button type="button" data-j="${j}">${NAMA_HITUNG[j]}</button>`).join('')}</div><p class="mut" data-ket style="margin-top:10px"></p><div class="dua" data-kol></div>`,
+        isi: `<div class="lb" style="margin-top:4px">Jenis hitungan</div><div class="pilihan">${JENIS_URUT.map((j) => `<button type="button" data-j="${j}">${NAMA_HITUNG[j]}</button>`).join('')}</div><p class="mut" data-ket style="margin-top:10px"></p><div data-kol></div>`,
         kaki: '<div class="h"><span class="mut"></span><b></b></div><button type="button" class="bt u" data-a="ok">Selesai</button>',
         batal() { pulihkan(p); dasarTotal = null; catatSimpan(); segarkan(true); },
         siap() {
           const kolom = () => {
-            const j = JENIS_HITUNG[h.jenis];
             qq('[data-j]', lembar).forEach((b) => b.setAttribute('aria-pressed', b.dataset.j === h.jenis));
+            const wad = q('[data-kol]', lembar);
+            if (h.jenis === 'rincian') {
+              siapkanRincian();
+              q('[data-ket]', lembar).textContent = 'Tambah (+) atau kurangi (−) beberapa segmen. Kolom kosong dilewati.';
+              wad.className = '';
+              wad.innerHTML = h.baris.map((r, i) => `<div class="rb" data-ri="${i}"><div class="rb-h"><button type="button" class="tb" data-t="${r.tanda}" aria-label="${r.tanda === -1 ? 'Ubah ke tambah' : 'Ubah ke kurang'}">${r.tanda === -1 ? '−' : '+'}</button><input type="text" data-rk="ket" placeholder="Keterangan (opsional)" value="${esc(r.ket || '')}" aria-label="Keterangan baris ${i + 1}"><button type="button" class="x" data-a="hapus-b" aria-label="Hapus baris ${i + 1}">${ik('tutup')}</button></div><div class="rb-g">${[['n', 'Jml'], ['p', 'P (m)'], ['l', 'L (m)'], ['t', 'T (m)']].map(([k, nm]) => `<label>${nm}<input type="text" inputmode="decimal" autocomplete="off" data-ru="${k}" value="${esc(koma(r[k]))}"></label>`).join('')}</div><div class="rb-s"><span>Subtotal</span><b class="${r.tanda === -1 ? 'min' : ''}" data-sub>${teksSub(r)}</b></div></div>`).join('') + '<button type="button" class="bt p" data-a="tambah-b">+ Tambah baris</button>';
+              return;
+            }
+            const j = JENIS_HITUNG[h.jenis];
             q('[data-ket]', lembar).textContent = `${j.nama}.${h.jenis === 'ruang' ? ' Kolom kosong dilewati.' : ''}`;
-            q('[data-kol]', lembar).innerHTML = j.kolom.map(([k, nama]) => `<label>${esc(nama)}<input type="text" inputmode="decimal" autocomplete="off" data-u="${k}" value="${esc(koma(h[k]))}"></label>`).join('');
+            wad.className = 'dua';
+            wad.innerHTML = j.kolom.map(([k, nama]) => `<label>${esc(nama)}<input type="text" inputmode="decimal" autocomplete="off" data-u="${k}" value="${esc(koma(h[k]))}"></label>`).join('');
           };
           const hasil = () => {
-            const x = cari(id);
-            if (ada()) { x.hitung = { ...h }; x.volume = hitungVolume(h); }
-            q('.lf .mut', lembar).textContent = ada() ? teksRumus(h) : 'Isi ukuran dulu';
-            q('.lf b', lembar).textContent = ada() ? `${angka(num(x.volume))} ${h.jenis === 'besi' ? 'kg' : x.satuan || 'satuan'}` : '—';
+            const x = cari(id), ok = ada();
+            if (ok) { x.hitung = salinHitung(); x.volume = hitungVolume(x.hitung); }
+            q('.lf .mut', lembar).textContent = ok ? teksRumus(x.hitung) : 'Isi ukuran dulu';
+            q('.lf b', lembar).textContent = ok ? `${angka(num(x.volume))} ${h.jenis === 'besi' ? 'kg' : x.satuan || 'satuan'}` : '—';
             total(true);
           };
           kolom();
           hasil();
           lembar.oninput = (e) => {
+            const rb = e.target.closest('[data-ri]');
+            if (rb && h.jenis === 'rincian') {
+              const i = +rb.dataset.ri, r = h.baris[i];
+              if (!r) return;
+              if (e.target.dataset.rk === 'ket') { r.ket = e.target.value; if (ada()) cari(id).hitung = salinHitung(); return; }
+              const k = e.target.dataset.ru;
+              if (!k) return;
+              const v = bersihAngka(e.target.value);
+              e.target.setAttribute('aria-invalid', v === null);
+              if (v === null) return;
+              r[k] = v === '' ? '' : Number(v);
+              q('[data-sub]', rb).textContent = teksSub(r);
+              hasil();
+              return;
+            }
             const k = e.target.dataset.u, v = bersihAngka(e.target.value);
             if (!k) return;
             e.target.setAttribute('aria-invalid', v === null);
@@ -3563,6 +3672,28 @@ html.mode-hp body{overflow:clip}
           lembar.onclick = (e) => {
             const j = e.target.closest('[data-j]')?.dataset.j;
             if (j) { h.jenis = j; kolom(); hasil(); return; }
+            const tb = e.target.closest('[data-t]');
+            if (tb && h.jenis === 'rincian') {
+              const r = h.baris[+tb.closest('[data-ri]').dataset.ri];
+              r.tanda = r.tanda === -1 ? 1 : -1;
+              kolom();
+              hasil();
+              return;
+            }
+            if (e.target.closest('[data-a=tambah-b]')) {
+              h.baris.push(barisKosong());
+              kolom();
+              q('[data-kol] .rb:last-of-type [data-ru=p]', lembar)?.focus();
+              return;
+            }
+            if (e.target.closest('[data-a=hapus-b]')) {
+              const i = +e.target.closest('[data-ri]').dataset.ri;
+              h.baris.splice(i, 1);
+              if (!h.baris.length) h.baris.push(barisKosong());
+              kolom();
+              hasil();
+              return;
+            }
             if (!e.target.closest('[data-a=ok]')) return;
             if (!ada()) { tutupLembar(true); return; }
             dasarTotal = null;
